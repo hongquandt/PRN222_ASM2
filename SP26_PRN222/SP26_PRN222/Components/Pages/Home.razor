@@ -1,0 +1,348 @@
+@page "/"
+@rendermode InteractiveServer
+@using GalleryDataAccess
+@using GalleryBusiness
+@using SP26_PRN222
+@inject UserSession UserSession
+@inject BookService BookService
+@inject BorrowService BorrowService
+@inject NavigationManager Navigation
+@implements IDisposable
+
+<PageTitle>Library Management</PageTitle>
+
+@if (!UserSession.IsLoggedIn)
+{
+    <div class="text-center mt-5">
+        <h1>Welcome to FPT Da Nang Library</h1>
+        <p>Please login to continue.</p>
+        <button class="btn btn-primary" @onclick='() => Navigation.NavigateTo("/login")'>Go to Login</button>
+    </div>
+}
+else
+{
+    <div class="container py-4">
+        <div class="d-flex justify-content-between align-items-center mb-4 border-bottom pb-3">
+            <h2 class="fw-bold text-primary">@(UserSession.Role == "Admin" ? "Admin Management" : "Library Portal")</h2>
+            <div class="text-end">
+                <span class="me-3">Logged in: <b>@UserSession.User?.FullName</b> <span class="badge bg-secondary">@UserSession.Role</span></span>
+                <button class="btn btn-sm btn-outline-danger" @onclick="HandleLogout">Logout</button>
+            </div>
+        </div>
+
+        @if (UserSession.Role == "Student")
+        {
+            <!-- Student UI (Books Search & Borrowing) -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <input type="text" class="form-control form-control-lg" placeholder="Search by title, author, or category..." @bind="searchQuery" @bind:event="oninput" @onkeyup="HandleSearch" />
+                        </div>
+                        <div class="col-md-4">
+                            <button class="btn btn-primary btn-lg w-100" @onclick="HandleSearch">Search</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row row-cols-1 row-cols-md-3 g-4">
+                @if (books == null)
+                {
+                    <div class="col-12 text-center"><div class="spinner-border text-primary"></div></div>
+                }
+                else if (!books.Any())
+                {
+                    <div class="col-12"><div class="alert alert-info border-0 shadow-sm text-center">No books found. Try a different search.</div></div>
+                }
+                else
+                {
+                    @foreach (var book in books)
+                    {
+                        <div class="col">
+                            <div class="card h-100 shadow-sm border-0 hover-shadow transition">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between mb-2">
+                                        <span class="badge bg-info text-dark">@book.Category</span>
+                                        <span class="text-muted small">ISBN: @book.ISBN</span>
+                                    </div>
+                                    <h5 class="card-title fw-bold">@book.Title</h5>
+                                    <p class="text-secondary mb-3">By @book.Author</p>
+                                    <div class="d-flex justify-content-between align-items-center mt-auto">
+                                        <div>
+                                            <span class="d-block small text-muted">Stock</span>
+                                            <span class="fw-bold @(book.Quantity > 0 ? "text-success" : "text-danger")">@book.Quantity units</span>
+                                        </div>
+                                        <button class="btn @(book.Quantity > 0 ? "btn-success" : "btn-secondary") px-4" 
+                                                disabled="@(book.Quantity <= 0)" 
+                                                @onclick="() => BorrowBook(book.ID)">
+                                            @(book.Quantity > 0 ? "Borrow" : "Out of Stock")
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+            </div>
+        }
+        else if (UserSession.Role == "Admin")
+        {
+            <!-- Admin UI (Tabs for Books and Borrow Records) -->
+            <ul class="nav nav-pills mb-4">
+                <li class="nav-item">
+                    <button class="nav-link @(activeTab == "books" ? "active" : "")" @onclick='() => SetTab("books")'>Manage Books</button>
+                </li>
+                <li class="nav-item">
+                    <button class="nav-link @(activeTab == "borrows" ? "active" : "")" @onclick='() => SetTab("borrows")'>Borrow Records</button>
+                </li>
+            </ul>
+
+            @if (activeTab == "books")
+            {
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h4>Book Inventory</h4>
+                    <button class="btn btn-success" @onclick="ShowAddForm">+ Add New Book</button>
+                </div>
+
+                @if (showForm)
+                {
+                    <div class="card shadow-sm border-0 mb-4 bg-light">
+                        <div class="card-body">
+                            <h5 class="fw-bold mb-3 text-primary">@(editingBook.ID == 0 ? "Add New Book" : "Edit Book")</h5>
+                            <EditForm Model="@editingBook" OnValidSubmit="SaveBook">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Title</label>
+                                        <InputText class="form-control" @bind-Value="editingBook.Title" placeholder="e.g. C# Programming" required />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Author</label>
+                                        <InputText class="form-control" @bind-Value="editingBook.Author" placeholder="Author Name" required />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">ISBN</label>
+                                        <InputText class="form-control" @bind-Value="editingBook.ISBN" placeholder="Unique ISBN" required />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Category</label>
+                                        <InputText class="form-control" @bind-Value="editingBook.Category" placeholder="IT, Novel, etc." required />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-bold">Quantity</label>
+                                        <InputNumber class="form-control" @bind-Value="editingBook.Quantity" min="0" required />
+                                    </div>
+                                    <div class="col-md-4 d-flex align-items-end gap-2">
+                                        <button type="submit" class="btn btn-primary px-4">Save</button>
+                                        <button type="button" class="btn btn-outline-secondary" @onclick="HideForm">Cancel</button>
+                                    </div>
+                                </div>
+                            </EditForm>
+                        </div>
+                    </div>
+                }
+
+                <div class="table-responsive bg-white rounded shadow-sm">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-3">Title & Author</th>
+                                <th>ISBN</th>
+                                <th>Category</th>
+                                <th>Quantity</th>
+                                <th class="text-end pe-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (books != null)
+                            {
+                                @foreach (var book in books)
+                                {
+                                    <tr>
+                                        <td class="ps-3">
+                                            <div class="fw-bold">@book.Title</div>
+                                            <small class="text-muted">@book.Author</small>
+                                        </td>
+                                        <td><code>@book.ISBN</code></td>
+                                        <td>@book.Category</td>
+                                        <td><span class="badge @(book.Quantity > 0 ? "bg-success" : "bg-danger")">@book.Quantity</span></td>
+                                        <td class="text-end pe-3">
+                                            <button class="btn btn-sm btn-outline-info me-1" @onclick="() => EditBook(book)">Edit</button>
+                                            <button class="btn btn-sm btn-outline-danger" @onclick="() => DeleteBook(book.ID)">Delete</button>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive bg-white rounded shadow-sm">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-3">Student</th>
+                                <th>Book Title</th>
+                                <th>Borrow Date</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (borrowRecords != null)
+                            {
+                                @foreach (var record in borrowRecords)
+                                {
+                                    <tr>
+                                        <td class="ps-3">@record.User?.FullName</td>
+                                        <td>@record.Book?.Title</td>
+                                        <td>@record.BorrowDate.ToString("dd/MM/yyyy")</td>
+                                        <td>@record.DueDate.ToString("dd/MM/yyyy")</td>
+                                        <td>
+                                            @if (record.Returned)
+                                            {
+                                                <span class="badge bg-success">Returned</span>
+                                            }
+                                            else if (record.DueDate < DateTime.Now)
+                                            {
+                                                <span class="badge bg-danger">Overdue</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-warning text-dark">Borrowed</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        }
+    </div>
+
+    @if (!string.IsNullOrEmpty(feedbackMessage))
+    {
+        <div class="position-fixed bottom-0 end-0 p-3" style="z-index: 2000">
+            <div class="alert alert-info alert-dismissible fade show shadow-lg border-0" role="alert">
+                <i class="bi bi-info-circle me-2"></i> @feedbackMessage
+                <button type="button" class="btn-close" @onclick='() => feedbackMessage = ""'></button>
+            </div>
+        </div>
+    }
+}
+
+    <style>
+        .transition { transition: all 0.2s ease-in-out; }
+        .hover-shadow:hover { transform: translateY(-3px); box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.15) !important; }
+    </style>
+
+@code {
+    private string searchQuery = "";
+    private IEnumerable<Book>? books;
+    private IEnumerable<BorrowRecord>? borrowRecords;
+    private string feedbackMessage = "";
+    private string activeTab = "books";
+    
+    // Admin CRUD state
+    private bool showForm = false;
+    private Book editingBook = new Book();
+
+    protected override async Task OnInitializedAsync()
+    {
+        UserSession.OnChange += StateHasChanged;
+        await RefreshData();
+    }
+
+    private async Task RefreshData()
+    {
+        books = await BookService.GetAllBooksAsync();
+        if (UserSession.Role == "Admin")
+        {
+            borrowRecords = await BorrowService.GetAllRecordsAsync();
+        }
+    }
+
+    private async Task HandleSearch()
+    {
+        books = await BookService.SearchBooksAsync(searchQuery);
+    }
+
+    private async Task BorrowBook(int bookId)
+    {
+        if (UserSession.User != null)
+        {
+            var result = await BorrowService.BorrowBookAsync(UserSession.User.ID, bookId);
+            feedbackMessage = result;
+            await RefreshData();
+        }
+    }
+
+    private void SetTab(string tab)
+    {
+        activeTab = tab;
+        HideForm();
+    }
+
+    private void ShowAddForm()
+    {
+        editingBook = new Book { CreatedAt = DateTime.Now };
+        showForm = true;
+    }
+
+    private void EditBook(Book book)
+    {
+        // Clone for safe editing
+        editingBook = new Book 
+        { 
+            ID = book.ID, 
+            Title = book.Title, 
+            Author = book.Author, 
+            ISBN = book.ISBN, 
+            Category = book.Category, 
+            Quantity = book.Quantity,
+            CreatedAt = book.CreatedAt
+        };
+        showForm = true;
+    }
+
+    private async Task SaveBook()
+    {
+        if (editingBook.ID == 0)
+        {
+            await BookService.AddBookAsync(editingBook);
+            feedbackMessage = "Book added successfully!";
+        }
+        else
+        {
+            await BookService.UpdateBookAsync(editingBook);
+            feedbackMessage = "Book updated successfully!";
+        }
+        
+        HideForm();
+        await RefreshData();
+    }
+
+    private async Task DeleteBook(int id)
+    {
+        await BookService.DeleteBookAsync(id);
+        feedbackMessage = "Book deleted successfully!";
+        await RefreshData();
+    }
+
+    private void HideForm() => showForm = false;
+
+    private void HandleLogout()
+    {
+        UserSession.Logout();
+        Navigation.NavigateTo("/");
+    }
+
+    public void Dispose()
+    {
+        UserSession.OnChange -= StateHasChanged;
+    }
+}

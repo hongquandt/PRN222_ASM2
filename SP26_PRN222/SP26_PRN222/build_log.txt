@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  GalleryBusiness -> D:\Ky7\PRN222\SP26_PRN222\GalleryBusiness\bin\Debug\net8.0\GalleryBusiness.dll
+  GalleryRepositories -> D:\Ky7\PRN222\SP26_PRN222\GalleryRepositories\bin\Debug\net8.0\GalleryRepositories.dll
+  GalleryDataAccess -> D:\Ky7\PRN222\SP26_PRN222\GalleryDataAccess\bin\Debug\net8.0\GalleryDataAccess.dll
+D:\Ky7\PRN222\SP26_PRN222\SP26_PRN222\Components\Pages\Home.razor(238,2): error CS0103: The name 'style' does not exist in the current context [D:\Ky7\PRN222\SP26_PRN222\SP26_PRN222\SP26_PRN222.csproj]
+
+Build FAILED.
+
+D:\Ky7\PRN222\SP26_PRN222\SP26_PRN222\Components\Pages\Home.razor(238,2): error CS0103: The name 'style' does not exist in the current context [D:\Ky7\PRN222\SP26_PRN222\SP26_PRN222\SP26_PRN222.csproj]
+    0 Warning(s)
+    1 Error(s)
+
+Time Elapsed 00:00:01.35

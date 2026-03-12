@@ -1,0 +1,45 @@
+{
+  "Files": [
+    {
+      "Id": "D:\\Ky7\\PRN222\\SP26_PRN222\\SP26_PRN222\\obj\\Debug\\net8.0\\scopedcss\\projectbundle\\SP26_PRN222.bundle.scp.css",
+      "PackagePath": "staticwebassets\\SP26_PRN222.1599wqihus.bundle.scp.css"
+    },
+    {
+      "Id": "D:\\Ky7\\PRN222\\SP26_PRN222\\SP26_PRN222\\wwwroot\\app.css",
+      "PackagePath": "staticwebassets\\app.css"
+    },
+    {
+      "Id": "D:\\Ky7\\PRN222\\SP26_PRN222\\SP26_PRN222\\wwwroot\\bootstrap\\bootstrap.min.css",
+      "PackagePath": "staticwebassets\\bootstrap\\bootstrap.min.css"
+    },
+    {
+      "Id": "D:\\Ky7\\PRN222\\SP26_PRN222\\SP26_PRN222\\wwwroot\\bootstrap\\bootstrap.min.css.map",
+      "PackagePath": "staticwebassets\\bootstrap\\bootstrap.min.css.map"
+    },
+    {
+      "Id": "D:\\Ky7\\PRN222\\SP26_PRN222\\SP26_PRN222\\wwwroot\\favicon.png",
+      "PackagePath": "staticwebassets\\favicon.png"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.SP26_PRN222.Microsoft.AspNetCore.StaticWebAssetEndpoints.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssetEndpoints.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.SP26_PRN222.Microsoft.AspNetCore.StaticWebAssets.props",
+      "PackagePath": "build\\Microsoft.AspNetCore.StaticWebAssets.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.build.SP26_PRN222.props",
+      "PackagePath": "build\\SP26_PRN222.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildMultiTargeting.SP26_PRN222.props",
+      "PackagePath": "buildMultiTargeting\\SP26_PRN222.props"
+    },
+    {
+      "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.buildTransitive.SP26_PRN222.props",
+      "PackagePath": "buildTransitive\\SP26_PRN222.props"
+    }
+  ],
+  "ElementsToRemove": []
+}
